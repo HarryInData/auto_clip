@@ -27,7 +27,7 @@ You need Python 3.10 or newer and `ffmpeg`. On Windows: `winget install Gyan.FFm
 On Linux: `sudo apt install ffmpeg`. PeakCut finds it by itself and tells you in the dashboard if it is missing.
 
 ```bash
-git clone <this repository> peakcut
+git clone https://github.com/HarryInData/auto_clip.git peakcut
 ```
 
 ```bash
@@ -35,7 +35,10 @@ cd peakcut
 ```
 
 ```bash
-pip install -r requirements.txt
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
 Start the server:

@@ -18,8 +18,14 @@ ROOT = Path(__file__).resolve().parent.parent
 def _test_port() -> int:
     """Use an explicit test port when set, otherwise ask the OS for a free port."""
     configured = os.environ.get("PEAKCUT_TEST_PORT")
-    if configured:
-        return int(configured)
+    if configured is not None:
+        try:
+            port = int(configured)
+        except ValueError as exc:
+            raise SystemExit("PEAKCUT_TEST_PORT must be an integer from 1 to 65535.") from exc
+        if not 1 <= port <= 65535:
+            raise SystemExit("PEAKCUT_TEST_PORT must be an integer from 1 to 65535.")
+        return port
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return int(probe.getsockname()[1])
@@ -56,7 +62,8 @@ def main() -> int:
         else:
             print("The test server did not start.")
             return 1
-        runs = [("permissions", ["tests/test_permissions.py", BASE, str(ROOT), sys.executable]),
+        runs = [("test runner port configuration", ["tests/test_runner_port.py"]),
+                ("permissions", ["tests/test_permissions.py", BASE, str(ROOT), sys.executable]),
                 ("abuse and limits", ["tests/test_abuse.py", BASE, str(ROOT)]),
                 ("queue under load", ["tests/test_load_queue.py", str(ROOT)]),
                 ("deleting and bulk actions", ["tests/test_delete.py"]),

@@ -6,6 +6,7 @@ Starts PeakCut on a spare port with an empty, temporary data folder, runs the te
 deletes the folder. Your real data and your running server are never touched. No AI key is needed: the tests cover accounts, permissions, limits and the queue, not clip quality."""
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -14,7 +15,17 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = int(os.environ.get("PEAKCUT_TEST_PORT", "8799"))
+def _test_port() -> int:
+    """Use an explicit test port when set, otherwise ask the OS for a free port."""
+    configured = os.environ.get("PEAKCUT_TEST_PORT")
+    if configured:
+        return int(configured)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+PORT = _test_port()
 BASE = f"http://127.0.0.1:{PORT}"
 
 

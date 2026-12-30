@@ -3,7 +3,8 @@
     python tests/run.py
 
 Starts PeakCut on a spare port with an empty, temporary data folder, runs the tests against it, then stops it and
-deletes the folder. Your real data and your running server are never touched. No AI key is needed: the tests cover accounts, permissions, limits and the queue, not clip quality."""
+deletes the folder. Your real data and your running server are never touched. No AI key is needed: the tests cover
+accounts, permissions, limits and the queue, not clip quality."""
 import os
 import shutil
 import subprocess
@@ -14,7 +15,19 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = int(os.environ.get("PEAKCUT_TEST_PORT", "8799"))
+
+
+def _parse_test_port(value: str) -> int:
+    try:
+        port = int(value)
+    except (TypeError, ValueError):
+        raise SystemExit("PEAKCUT_TEST_PORT must be an integer between 1 and 65535.") from None
+    if not 1 <= port <= 65535:
+        raise SystemExit("PEAKCUT_TEST_PORT must be an integer between 1 and 65535.")
+    return port
+
+
+PORT = _parse_test_port(os.environ.get("PEAKCUT_TEST_PORT", "8799"))
 BASE = f"http://127.0.0.1:{PORT}"
 
 
@@ -22,9 +35,9 @@ def main() -> int:
     data = Path(tempfile.mkdtemp(prefix="peakcut-test-"))
     env = {**os.environ, "PEAKCUT_DATA": str(data), "PEAKCUT_PORT": str(PORT), "PEAKCUT_PUBLIC_URL": BASE,
            "PEAKCUT_HOST": "127.0.0.1", "PEAKCUT_AUTO_RELOAD": "0", "DATABASE_URL": "",
-           "PEAKCUT_ACCOUNTS": "1", "PEAKCUT_FETCH_MODEL": "0", "PEAKCUT_UPDATE_CHECK": "0",                   # these tests are about people signing in; tests/test_local.py covers the default
+           "PEAKCUT_ACCOUNTS": "1", "PEAKCUT_FETCH_MODEL": "0", "PEAKCUT_UPDATE_CHECK": "0",  # these tests are about people signing in; tests/test_local.py covers the default
            # nothing outside this machine is contacted: no AI, no email, no Google sign-in
-           "PEAKCUT_SMTP_HOST": "", "PEAKCUT_VERIFY_EMAIL": "1",   # the tests cover the confirm-your-email rule
+           "PEAKCUT_SMTP_HOST": "", "PEAKCUT_VERIFY_EMAIL": "1",  # the tests cover the confirm-your-email rule
            "GOOGLE_CLIENT_ID": "", "GOOGLE_CLIENT_SECRET": "", "GOOGLE_CLIENT_FILE": "", "PYTHONUNBUFFERED": "1",
            "PEAKCUT_AI_KEY": "", "PEAKCUT_AI_KEY_FILE": "", "PEAKCUT_AI_MODELS": "",
            "PEAKCUT_UPLOAD_PART_MB": "5", "PEAKCUT_MAX_UPLOAD_MB": "64"}
@@ -45,7 +58,8 @@ def main() -> int:
         else:
             print("The test server did not start.")
             return 1
-        runs = [("permissions", ["tests/test_permissions.py", BASE, str(ROOT), sys.executable]),
+        runs = [("test runner port configuration", ["tests/test_run_port.py"]),
+                ("permissions", ["tests/test_permissions.py", BASE, str(ROOT), sys.executable]),
                 ("abuse and limits", ["tests/test_abuse.py", BASE, str(ROOT)]),
                 ("queue under load", ["tests/test_load_queue.py", str(ROOT)]),
                 ("deleting and bulk actions", ["tests/test_delete.py"]),

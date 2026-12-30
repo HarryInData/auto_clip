@@ -62,7 +62,14 @@ def pending() -> str:
         d = json.loads(config.STORAGE_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ""
-    p = str(d.get("path") or "")
+    # A readable JSON file can still contain the wrong shape, such as a list or null.
+    # Treat that as no pending change rather than breaking the Storage status endpoint.
+    if not isinstance(d, dict):
+        return ""
+    p = d.get("path")
+    if not isinstance(p, str):
+        return ""
+    p = p.strip()
     return p if p and Path(p).resolve() != config.DATA_DIR.resolve() else ""
 
 

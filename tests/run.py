@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from urllib.error import URLError
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +32,15 @@ PORT = _parse_test_port(os.environ.get("PEAKCUT_TEST_PORT", "8799"))
 BASE = f"http://127.0.0.1:{PORT}"
 
 
+def _server_ready(url: str) -> bool:
+    """Return whether the health endpoint is ready, always closing its response."""
+    try:
+        with urllib.request.urlopen(url, timeout=2) as response:
+            return response.status == 200
+    except (OSError, URLError):
+        return False
+
+
 def main() -> int:
     data = Path(tempfile.mkdtemp(prefix="peakcut-test-"))
     env = {**os.environ, "PEAKCUT_DATA": str(data), "PEAKCUT_PORT": str(PORT), "PEAKCUT_PUBLIC_URL": BASE,
@@ -47,14 +57,12 @@ def main() -> int:
         server = subprocess.Popen([sys.executable, "-m", "studio.server"], cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT)
     try:
         for _ in range(90):
-            try:
-                urllib.request.urlopen(BASE + "/healthz", timeout=2)
+            if _server_ready(BASE + "/healthz"):
                 break
-            except Exception:  # noqa: BLE001
-                if server.poll() is not None:
-                    print(log.read_text(encoding="utf-8", errors="replace")[-2000:])
-                    return 1
-                time.sleep(1)
+            if server.poll() is not None:
+                print(log.read_text(encoding="utf-8", errors="replace")[-2000:])
+                return 1
+            time.sleep(1)
         else:
             print("The test server did not start.")
             return 1

@@ -71,6 +71,13 @@ out = subprocess.run([sys.executable, "-c", "from studio import config, storage\
                      capture_output=True, text=True, env={**env, "PEAKCUT_DATA": str(base / "from-env")}, encoding="utf-8", errors="replace")
 check("a folder set in .env is left to .env", out.stdout.startswith("env |") and ".env" in out.stdout)
 
+# ---- readable but structurally invalid storage metadata
+pointer.write_text("[]", encoding="utf-8")
+check("a JSON list is ignored as pending storage metadata", storage.pending(), "")
+pointer.write_text(json.dumps({"path": 123}), encoding="utf-8")
+check("a non-text pending path is ignored", storage.pending(), "")
+pointer.write_text(json.dumps({"path": str(config.DATA_DIR.resolve())}), encoding="utf-8")
+
 print("ALL PASSED" if not fails else f"{len(fails)} failed")
 import shutil; shutil.rmtree(base, ignore_errors=True)
 sys.exit(1 if fails else 0)

@@ -22,6 +22,10 @@ def check(name, condition):
 os.environ["PEAKCUT_TEST_PORT"] = "12345"
 check("accepts an explicit valid port", runner._test_port() == 12345)
 
+for boundary in (1, 65535):
+    os.environ["PEAKCUT_TEST_PORT"] = str(boundary)
+    check(f"accepts boundary port {boundary}", runner._test_port() == boundary)
+
 for invalid in ("", " ", "0", "65536", "not-a-number"):
     os.environ["PEAKCUT_TEST_PORT"] = invalid
     try:

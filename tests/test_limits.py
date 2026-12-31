@@ -8,11 +8,23 @@ for k in ("PEAKCUT_MAX_LIVE_PER_USER", "PEAKCUT_MAX_JOBS_PER_USER", "PEAKCUT_MAX
 os.environ.update(DATABASE_URL="", PEAKCUT_MAX_LIVE="20")
 sys.path.insert(0, ".")
 from studio import auth, config, creators, ctx, db, live, load
+
 db.init()
 fails = []
 def check(n, got, want=True):
     ok = want(got) if callable(want) else got == want
     print(("PASS " if ok else "FAIL ") + n + ("" if ok else f"   got {got!r}")); ok or fails.append(n)
+
+# The upload chunk setting is optional: a typo must not prevent PeakCut from starting.
+original_upload_part = os.environ.get("PEAKCUT_UPLOAD_PART_MB")
+for raw, expected in (("5", 5), ("12", 12), ("1", 5), ("0", 5),
+                      ("not-a-number", 40), ("", 40), ("5.5", 40)):
+    os.environ["PEAKCUT_UPLOAD_PART_MB"] = raw
+    check(f"upload part size {raw!r} resolves safely", config._upload_part_mb(), expected)
+if original_upload_part is None:
+    os.environ.pop("PEAKCUT_UPLOAD_PART_MB", None)
+else:
+    os.environ["PEAKCUT_UPLOAD_PART_MB"] = original_upload_part
 
 check("five videos at once", config.MAX_ACTIVE_JOBS_PER_USER, 5)
 check("no cap on recordings, video length, recording length, storage, uploads or creators",

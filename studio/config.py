@@ -1,6 +1,7 @@
 """All settings come from environment variables (or a .env file next to the project), so the same code runs
 on a laptop and on a server. Nothing here is specific to one machine."""
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -161,8 +162,12 @@ _NONE = 10 ** 7                      # what "no limit" becomes: far beyond anyth
 
 
 def _limit(name: str, default: str = "0"):
-    v = float(env(name) or default)
-    return _NONE if v <= 0 else v
+    """Parse an optional resource limit; invalid or non-finite values mean no cap."""
+    try:
+        v = float(env(name) or default)
+    except (TypeError, ValueError):
+        return _NONE
+    return _NONE if not math.isfinite(v) or v <= 0 else v
 
 
 MAX_UPLOAD_MB = int(_limit("PEAKCUT_MAX_UPLOAD_MB"))              # the largest video file someone may upload

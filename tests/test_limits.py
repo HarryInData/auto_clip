@@ -38,6 +38,13 @@ with ctx.as_user(u.id):
         again = str(e)
     check("the same creator is not recorded twice at once", "already being recorded" in again, True)
 
+# Malformed numeric settings must not prevent the server from starting.
+for raw in ("not-a-number", "nan", "inf", "-inf"):
+    os.environ["PEAKCUT_TEST_LIMIT"] = raw
+    check(f"invalid resource limit {raw!r} falls back to no cap",
+          config._limit("PEAKCUT_TEST_LIMIT") >= 10 ** 6)
+os.environ.pop("PEAKCUT_TEST_LIMIT", None)
+
 print("ALL PASSED" if not fails else f"{len(fails)} failed")
 import shutil; db.engine.dispose(); shutil.rmtree(os.environ["PEAKCUT_DATA"], ignore_errors=True)
 sys.exit(1 if fails else 0)

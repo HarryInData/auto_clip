@@ -17,8 +17,8 @@ def check(n, got, want=True):
 
 # The upload chunk setting is optional: a typo must not prevent PeakCut from starting.
 original_upload_part = os.environ.get("PEAKCUT_UPLOAD_PART_MB")
-for raw, expected in (("5", 5), ("12", 12), ("1", 5), ("0", 5),
-                      ("not-a-number", 40), ("", 40), ("5.5", 40)):
+for raw, expected in (("5", 5), ("12", 12), ("1", 5), ("0", 5), ("90", 90),
+                      ("91", 90), ("1000", 90), ("not-a-number", 40), ("", 40), ("5.5", 40)):
     os.environ["PEAKCUT_UPLOAD_PART_MB"] = raw
     check(f"upload part size {raw!r} resolves safely", config._upload_part_mb(), expected)
 if original_upload_part is None:

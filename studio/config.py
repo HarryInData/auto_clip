@@ -174,7 +174,8 @@ def _upload_part_mb() -> int:
         value = int(env("PEAKCUT_UPLOAD_PART_MB", "40"))
     except (TypeError, ValueError):
         return 40
-    return max(5, value)
+    # Keep chunks below common reverse-proxy request limits (for example, Cloudflare's 100 MB cap).
+    return min(90, max(5, value))
 
 
 UPLOAD_PART_MB = _upload_part_mb()

@@ -8,6 +8,14 @@ for k in ("PEAKCUT_MAX_LIVE_PER_USER", "PEAKCUT_MAX_JOBS_PER_USER", "PEAKCUT_MAX
 os.environ.update(DATABASE_URL="", PEAKCUT_MAX_LIVE="20")
 sys.path.insert(0, ".")
 from studio import auth, config, creators, ctx, db, live, load
+
+# Malformed optional caps must not crash startup or leak NaN/Infinity into comparisons.
+for raw, expected in (("25", 25.0), ("0", config._NONE), ("-3", config._NONE),
+                      ("not-a-number", config._NONE), ("nan", config._NONE), ("inf", config._NONE),
+                      ("", config._NONE)):
+    got = config._limit_value(raw)
+    if got != expected:
+        raise AssertionError(f"limit value {raw!r}: expected {expected!r}, got {got!r}")
 db.init()
 fails = []
 def check(n, got, want=True):

@@ -1,6 +1,7 @@
 """All settings come from environment variables (or a .env file next to the project), so the same code runs
 on a laptop and on a server. Nothing here is specific to one machine."""
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -160,9 +161,17 @@ FOLLOW_URL = env("PEAKCUT_FOLLOW_URL", "https://www.instagram.com/haziq.builds/"
 _NONE = 10 ** 7                      # what "no limit" becomes: far beyond anything real, and still a plain number
 
 
+def _limit_value(raw: str | None, default: str = "0"):
+    """Parse an optional numeric limit; malformed or non-finite values mean no configured cap."""
+    try:
+        value = float(raw or default)
+    except (TypeError, ValueError):
+        return _NONE
+    return value if math.isfinite(value) and value > 0 else _NONE
+
+
 def _limit(name: str, default: str = "0"):
-    v = float(env(name) or default)
-    return _NONE if v <= 0 else v
+    return _limit_value(env(name), default)
 
 
 MAX_UPLOAD_MB = int(_limit("PEAKCUT_MAX_UPLOAD_MB"))              # the largest video file someone may upload
